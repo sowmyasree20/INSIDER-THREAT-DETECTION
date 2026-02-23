@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Insider Threat Detection — BFSI Sector</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+
+  <!-- ══════════ HEADER ══════════ -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="header-badge">BFSI</div>
+      <div>
+        <h1>Insider Threat Detection System</h1>
+        <p class="header-sub">Banking, Financial Services &amp; Insurance Sector — Risk Dashboard &nbsp;|&nbsp; 9 Active Detection Rules</p>
+      </div>
+      <div class="header-actions">
+        <a href="/api/export/scores" class="btn-export" title="Download risk scores CSV">
+          &#11123; Export Scores
+        </a>
+        <a href="/api/export/alerts" class="btn-export btn-export--alt" title="Download all alerts CSV">
+          &#11123; Export Alerts
+        </a>
+        <a href="{{ url_for('audit_log') }}" class="btn-export" title="Analyst audit trail" style="background: rgba(139,92,246,0.2); border-color: rgba(139,92,246,0.5); color: #c4b5fd;">
+          &#128196; Audit Log
+        </a>
+        <span style="font-size:12px; color: rgba(255,255,255,0.55); padding: 0 4px;">
+          &#128100; {{ session.username }}
+          <span style="background: rgba(255,255,255,0.12); padding: 2px 7px; border-radius: 3px; font-size: 10px; margin-left: 3px; text-transform: uppercase; letter-spacing: 1px;">{{ session.role }}</span>
+        </span>
+        <a href="{{ url_for('logout') }}" class="btn-export" style="background: rgba(220,38,38,0.2); border-color: rgba(220,38,38,0.4); color: #fca5a5;">
+          Sign Out
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ══════════ 1. SUMMARY CARDS ══════════ -->
+    <div class="summary-grid">
+
+      <div class="stat-card stat-card--blue">
+        <div class="stat-icon">&#128101;</div>
+        <div class="stat-body">
+          <div class="stat-value">{{ summary.total }}</div>
+          <div class="stat-label">Total Employees</div>
+        </div>
+      </div>
+
+      <div class="stat-card stat-card--red">
+        <div class="stat-icon">&#9888;</div>
+        <div class="stat-body">
+          <div class="stat-value">{{ summary.high }}</div>
+          <div class="stat-label">High Risk</div>
+        </div>
+      </div>
+
+      <div class="stat-card stat-card--orange">
+        <div class="stat-icon">&#9888;</div>
+        <div class="stat-body">
+          <div class="stat-value">{{ summary.medium }}</div>
+          <div class="stat-label">Medium Risk</div>
+        </div>
+      </div>
+
+      <div class="stat-card stat-card--green">
+        <div class="stat-icon">&#10003;</div>
+        <div class="stat-body">
+          <div class="stat-value">{{ summary.low }}</div>
+          <div class="stat-label">Low Risk</div>
+        </div>
+      </div>
+
+      <div class="stat-card stat-card--purple">
+        <div class="stat-icon">&#9889;</div>
+        <div class="stat-body">
+          <div class="stat-value">{{ summary.total_alerts }}</div>
+          <div class="stat-label">Total Alerts Fired</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ══════════ 2. CHARTS ROW ══════════ -->
+    <div class="charts-row">
+
+      <!-- Left: Bar Chart — Risk Score Overview -->
+      <div class="chart-card chart-card--wide">
+        <div class="chart-card-header">
+          <div class="chart-title-block">
+            <span class="chart-title-icon">&#9641;</span>
+            <div>
+              <div class="chart-title-text">Employee Risk Score Overview</div>
+              <div class="chart-title-sub">Threat level distribution across monitored employees</div>
+            </div>
+          </div>
+          <div class="chart-legend-inline">
+            <span class="cli cli--high">&#9632; High</span>
+            <span class="cli cli--medium">&#9632; Medium</span>
+            <span class="cli cli--low">&#9632; Low</span>
+          </div>
+        </div>
+        <div class="chart-body">
+          <canvas id="riskChart"></canvas>
+        </div>
+        <div class="chart-footer">
+          Risk scores capped at 100 &nbsp;&middot;&nbsp; Sorted highest to lowest
+        </div>
+      </div>
+
+      <!-- Right: Donut Chart — Category Breakdown -->
+      <div class="chart-card chart-card--narrow">
+        <div class="chart-card-header">
+          <div class="chart-title-block">
+            <span class="chart-title-icon">&#128202;</span>
+            <div>
+              <div class="chart-title-text">Alert Category Breakdown</div>
+              <div class="chart-title-sub">Risk weight by activity type</div>
+            </div>
+          </div>
+        </div>
+        <div class="chart-body chart-body--donut">
+          <canvas id="categoryChart"></canvas>
+        </div>
+        <div class="donut-legend">
+          <span class="donut-key donut-key--login">&#9632; Login</span>
+          <span class="donut-key donut-key--file">&#9632; File</span>
+          <span class="donut-key donut-key--email">&#9632; Email</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ══════════ 3. RULE BREAKDOWN ══════════ -->
+    <div class="panel" style="margin-bottom: 24px;">
+      <div class="panel-title">
+        <span class="panel-icon">&#9632;</span>
+        Detection Rule Breakdown
+        <span class="rule-count-badge">9 Rules Active</span>
+      </div>
+      <div class="rule-grid">
+        {% for rule, count in rule_summary.items() %}
+        <div class="rule-chip">
+          <span class="rule-chip-count">{{ count }}</span>
+          <span class="rule-chip-name">{{ rule }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- ══════════ 4. TABLE WITH FILTER + SEARCH ══════════ -->
+    <div class="panel">
+      <div class="panel-title">
+        <span class="panel-icon">&#9632;</span>
+        Employee Risk Overview
+      </div>
+
+      {% if employees %}
+
+      <!-- Search + Filter toolbar -->
+      <div class="filter-bar">
+        <span class="filter-label">Filter:</span>
+        <button class="filter-btn active" data-filter="all"    onclick="filterTable(this)">All</button>
+        <button class="filter-btn"        data-filter="HIGH"   onclick="filterTable(this)">High Risk</button>
+        <button class="filter-btn"        data-filter="MEDIUM" onclick="filterTable(this)">Medium Risk</button>
+        <button class="filter-btn"        data-filter="LOW"    onclick="filterTable(this)">Low Risk</button>
+        <div class="search-wrap">
+          <span class="search-icon">&#128269;</span>
+          <input
+            id="searchInput"
+            class="search-input"
+            type="text"
+            placeholder="Search employee name or ID…"
+            oninput="searchTable(this.value)"
+          />
+        </div>
+        <div class="filter-sort-wrap">
+          <label class="filter-label" for="sortSelect">Sort:</label>
+          <select id="sortSelect" class="sort-select" onchange="sortTable(this.value)">
+            <option value="risk_desc">Risk ↓</option>
+            <option value="risk_asc">Risk ↑</option>
+            <option value="name_asc">Name A–Z</option>
+            <option value="alerts_desc">Most Alerts</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Employee table -->
+      <div class="table-wrap">
+        <table id="employeeTable">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Employee ID</th>
+              <th>Employee Name</th>
+              <th>Risk Score</th>
+              <th>Category Risk Split</th>
+              <th>Alerts</th>
+              <th>Risk Level</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for emp in employees %}
+            <tr data-risk="{{ emp.risk_level }}" data-name="{{ emp.employee_name | lower }}" data-id="{{ emp.employee_id | lower }}" data-score="{{ emp.risk_score }}" data-alerts="{{ emp.alert_count }}">
+              <td class="row-num">{{ loop.index }}</td>
+              <td><span class="emp-id">{{ emp.employee_id }}</span></td>
+              <td class="emp-name">{{ emp.employee_name }}</td>
+              <td>
+                <div class="score-wrap">
+                  <div class="score-bar-bg">
+                    <div class="score-bar score-bar--{{ emp.risk_level | lower }}"
+                         style="width: {{ emp.risk_score }}%"></div>
+                  </div>
+                  <span class="score-num">{{ emp.risk_score }}</span>
+                </div>
+              </td>
+              <td>
+                <!-- NEW: Mini stacked category bar -->
+                <div class="category-bar-wrap" title="Login: {{ emp.login }} | File: {{ emp.file }} | Email: {{ emp.email }}">
+                  {% set total_cat = emp.login + emp.file + emp.email %}
+                  {% if total_cat > 0 %}
+                  <div class="category-bar">
+                    {% if emp.login > 0 %}
+                    <div class="cat-seg cat-seg--login" style="width: {{ (emp.login / total_cat * 100) | round }}%"></div>
+                    {% endif %}
+                    {% if emp.file > 0 %}
+                    <div class="cat-seg cat-seg--file" style="width: {{ (emp.file / total_cat * 100) | round }}%"></div>
+                    {% endif %}
+                    {% if emp.email > 0 %}
+                    <div class="cat-seg cat-seg--email" style="width: {{ (emp.email / total_cat * 100) | round }}%"></div>
+                    {% endif %}
+                  </div>
+                  <div class="cat-labels">
+                    {% if emp.login > 0 %}<span class="cat-label cat-label--login">L:{{ emp.login }}</span>{% endif %}
+                    {% if emp.file > 0 %}<span class="cat-label cat-label--file">F:{{ emp.file }}</span>{% endif %}
+                    {% if emp.email > 0 %}<span class="cat-label cat-label--email">E:{{ emp.email }}</span>{% endif %}
+                  </div>
+                  {% else %}
+                  <span style="color:#9ca3af;font-size:12px;">—</span>
+                  {% endif %}
+                </div>
+              </td>
+              <td>
+                <span class="alert-count-badge">{{ emp.alert_count }}</span>
+              </td>
+              <td>
+                <span class="badge badge--{{ emp.risk_level | lower }}">
+                  {{ emp.risk_level }}
+                </span>
+              </td>
+              <td>
+                <a class="btn-view" href="{{ url_for('alerts', employee_id=emp.employee_id) }}">
+                  View Alerts
+                </a>
+                <a class="btn-view" href="{{ url_for('view_notes', employee_id=emp.employee_id) }}"
+                   style="margin-left: 6px; background: rgba(139,92,246,0.12); border: 1px solid rgba(139,92,246,0.3); color: #7c3aed;">
+                  📝 Notes
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- No results message -->
+      <div id="noResults" class="no-results" style="display:none;">
+        No employees match this filter or search.
+      </div>
+
+      <div class="legend">
+        <span class="legend-item"><span class="legend-dot dot--low"></span> LOW &le; 30</span>
+        <span class="legend-item"><span class="legend-dot dot--medium"></span> MEDIUM &le; 60</span>
+        <span class="legend-item"><span class="legend-dot dot--high"></span> HIGH &gt; 60</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#3b82f6;"></span> Login risk</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#f59e0b;"></span> File risk</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#8b5cf6;"></span> Email risk</span>
+      </div>
+
+      {% else %}
+      <div class="empty-state">
+        No employee risk data found. Ensure CSV files exist in the <code>data/</code> folder.
+      </div>
+      {% endif %}
+    </div>
+
+  </main>
+
+  <footer class="site-footer">
+    Insider Threat Detection System &mdash; Hackathon Project &mdash; Python + Flask + Pandas &mdash; 9 Detection Rules
+  </footer>
+
+  <!-- ══════════ JAVASCRIPT ══════════ -->
+  <script>
+    /* ── Bar Chart ─────────────────────────────────────────────────────────── */
+    const canvas = document.getElementById('riskChart');
+    const ctx    = canvas.getContext('2d');
+
+    const chartLabels = {{ chart_labels | tojson }};
+    const chartScores = {{ chart_scores | tojson }};
+    const rawColors   = {{ chart_colors | tojson }};
+
+    const riskNames = rawColors.map(c =>
+      c === '#dc2626' ? 'HIGH' : c === '#d97706' ? 'MEDIUM' : 'LOW'
+    );
+
+    function makeGradient(color) {
+      const grad = ctx.createLinearGradient(0, 0, 0, 320);
+      if (color === '#dc2626') {
+        grad.addColorStop(0, '#ff4444'); grad.addColorStop(0.5, '#dc2626'); grad.addColorStop(1, '#7f1d1d');
+      } else if (color === '#d97706') {
+        grad.addColorStop(0, '#fbbf24'); grad.addColorStop(0.5, '#d97706'); grad.addColorStop(1, '#78350f');
+      } else {
+        grad.addColorStop(0, '#34d399'); grad.addColorStop(0.5, '#059669'); grad.addColorStop(1, '#064e3b');
+      }
+      return grad;
+    }
+
+    const gradients  = rawColors.map(makeGradient);
+    const hoverGrads = rawColors.map(c => {
+      const g = ctx.createLinearGradient(0, 0, 0, 320);
+      if (c === '#dc2626') { g.addColorStop(0, '#ff6b6b'); g.addColorStop(1, '#991b1b'); }
+      else if (c === '#d97706') { g.addColorStop(0, '#fcd34d'); g.addColorStop(1, '#92400e'); }
+      else { g.addColorStop(0, '#6ee7b7'); g.addColorStop(1, '#065f46'); }
+      return g;
+    });
+
+    const glowPlugin = {
+      id: 'barGlow',
+      beforeDatasetsDraw(chart) { chart.ctx.save(); chart.ctx.shadowBlur = 18; chart.ctx.shadowOffsetY = 4; },
+      afterDatasetsDraw(chart)  { chart.ctx.restore(); },
+      beforeDrawDataset(chart)  {
+        const color = rawColors[0];
+        chart.ctx.shadowColor = color === '#dc2626' ? 'rgba(220,38,38,0.45)' : color === '#d97706' ? 'rgba(217,119,6,0.45)' : 'rgba(5,150,105,0.45)';
+      }
+    };
+
+    new Chart(ctx, {
+      type: 'bar',
+      plugins: [glowPlugin],
+      data: {
+        labels: chartLabels,
+        datasets: [{
+          label: 'Risk Score',
+          data: chartScores,
+          backgroundColor: gradients,
+          hoverBackgroundColor: hoverGrads,
+          borderColor: rawColors.map(c => c === '#dc2626' ? '#ff6b6b' : c === '#d97706' ? '#fcd34d' : '#6ee7b7'),
+          borderWidth: 1.5,
+          borderRadius: { topLeft: 8, topRight: 8, bottomLeft: 0, bottomRight: 0 },
+          borderSkipped: 'bottom',
+          barPercentage: 0.62,
+          categoryPercentage: 0.75,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 1100, easing: 'easeOutBounce', delay: (ctx) => ctx.dataIndex * 120 },
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            enabled: true,
+            backgroundColor: '#0f172a',
+            titleColor: '#f8fafc',
+            bodyColor: '#94a3b8',
+            borderColor: '#1e293b',
+            borderWidth: 1,
+            padding: { x: 16, y: 12 },
+            cornerRadius: 10,
+            callbacks: {
+              title: (items) => chartLabels[items[0].dataIndex],
+              label: (item) => {
+                const i = item.dataIndex;
+                const bar = '█'.repeat(Math.round(chartScores[i] / 10));
+                return [`  Score  : ${chartScores[i]} / 100`, `  Level  : ${riskNames[i]}`, `  ${bar}`];
+              }
+            }
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            max: 100,
+            grid: { color: (ctx) => ctx.tick.value === 0 ? 'transparent' : 'rgba(148,163,184,0.12)', lineWidth: 1 },
+            border: { display: false },
+            ticks: { font: { size: 11 }, color: '#64748b', stepSize: 25, padding: 8, callback: v => v === 0 ? '' : v }
+          },
+          x: {
+            grid: { display: false },
+            border: { display: false },
+            ticks: { font: { size: 12, weight: '700' }, color: '#374151', padding: 6, maxRotation: 0 }
+          }
+        }
+      }
+    });
+
+    /* ── Donut Chart — Category Breakdown ────────────────────────────────── */
+    const catData = {{ category_summary | tojson }};
+    const catCtx  = document.getElementById('categoryChart').getContext('2d');
+    const catLabels = Object.keys(catData).map(k => k.charAt(0).toUpperCase() + k.slice(1));
+    const catValues = Object.values(catData);
+    const catColors = { login: '#3b82f6', file: '#f59e0b', email: '#8b5cf6' };
+    const catColorList = Object.keys(catData).map(k => catColors[k] || '#94a3b8');
+
+    new Chart(catCtx, {
+      type: 'doughnut',
+      data: {
+        labels: catLabels,
+        datasets: [{
+          data: catValues,
+          backgroundColor: catColorList,
+          borderColor: '#0f1b35',
+          borderWidth: 3,
+          hoverOffset: 8,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '68%',
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#0f172a',
+            titleColor: '#f8fafc',
+            bodyColor: '#94a3b8',
+            borderColor: '#1e293b',
+            borderWidth: 1,
+            padding: { x: 14, y: 10 },
+            cornerRadius: 8,
+            callbacks: {
+              label: (item) => ` ${item.label}: ${item.raw} pts`
+            }
+          }
+        }
+      }
+    });
+
+    /* ── Filter + Search + Sort ──────────────────────────────────────────── */
+    let currentFilter = 'all';
+    let currentSearch = '';
+    let currentSort   = 'risk_desc';
+
+    function filterTable(btn) {
+      currentFilter = btn.getAttribute('data-filter');
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      applyFilters();
+    }
+
+    function searchTable(val) {
+      currentSearch = val.toLowerCase();
+      applyFilters();
+    }
+
+    function sortTable(val) {
+      currentSort = val;
+      applyFilters();
+    }
+
+    function applyFilters() {
+      const tbody = document.querySelector('#employeeTable tbody');
+      const rows  = Array.from(tbody.querySelectorAll('tr'));
+
+      // Filter
+      rows.forEach(row => {
+        const risk  = row.getAttribute('data-risk');
+        const name  = row.getAttribute('data-name') || '';
+        const id    = row.getAttribute('data-id')   || '';
+        const matchFilter = currentFilter === 'all' || risk === currentFilter;
+        const matchSearch = !currentSearch || name.includes(currentSearch) || id.includes(currentSearch);
+        row.style.display = (matchFilter && matchSearch) ? '' : 'none';
+      });
+
+      // Sort visible rows
+      const visibleRows = rows.filter(r => r.style.display !== 'none');
+      visibleRows.sort((a, b) => {
+        if (currentSort === 'risk_desc') return +b.dataset.score - +a.dataset.score;
+        if (currentSort === 'risk_asc')  return +a.dataset.score - +b.dataset.score;
+        if (currentSort === 'name_asc')  return a.dataset.name.localeCompare(b.dataset.name);
+        if (currentSort === 'alerts_desc') return +b.dataset.alerts - +a.dataset.alerts;
+        return 0;
+      });
+      visibleRows.forEach(r => tbody.appendChild(r));
+
+      // Update row numbers
+      let idx = 1;
+      rows.forEach(r => {
+        if (r.style.display !== 'none') {
+          r.querySelector('.row-num').textContent = idx++;
+        }
+      });
+
+      document.getElementById('noResults').style.display = visibleRows.length === 0 ? 'block' : 'none';
+    }
+  </script>
+
+</body>
+</html>

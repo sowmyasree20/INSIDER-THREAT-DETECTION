@@ -1,0 +1,6 @@
+employee_id,employee_name,timestamp,file_name,file_size_mb
+E001,Alice Martin,2024-01-15 23:50:00,customer_data.zip,750
+E002,Bob Singh,2024-01-15 11:00:00,report_q4.pdf,120
+E003,Carol Nair,2024-01-16 10:00:00,backup_full.tar.gz,620
+E004,David Lee,2024-01-15 15:00:00,presentation.pptx,45
+E005,Emma Khan,2024-01-16 23:30:00,audit_logs.zip,980

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Alerts — {{ employee_name }} ({{ employee_id }})</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="header-badge">BFSI</div>
+    <div>
+      <h1>Alert Details</h1>
+      <p class="header-sub">Insider Threat Detection System — Employee Risk Report</p>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+
+  <div class="breadcrumb">
+    <a href="{{ url_for('dashboard') }}" class="btn-back">&larr; Back to Dashboard</a>
+    <a href="/api/alerts/{{ employee_id }}" class="btn-back btn-back--api" target="_blank">&#123;&#125; JSON API</a>
+    <a href="{{ url_for('view_notes', employee_id=employee_id) }}" 
+       class="btn-back" 
+       style="background: rgba(139,92,246,0.12); border: 1px solid rgba(139,92,246,0.3); color: #7c3aed; margin-left: auto;">
+       📝 Investigation Notes
+    </a>
+  </div>
+
+  {% if employee_risk %}
+  <div class="emp-summary-card">
+    <div class="emp-summary-left">
+      <div class="emp-avatar">{{ employee_name[0] }}</div>
+      <div>
+        <div class="emp-summary-name">{{ employee_name }}</div>
+        <div class="emp-summary-id">Employee ID: <code>{{ employee_id }}</code></div>
+      </div>
+    </div>
+    <div class="emp-summary-stats">
+      <div class="emp-stat">
+        <div class="emp-stat-value emp-stat-value--{{ employee_risk.risk_level | lower }}">{{ employee_risk.risk_score }}</div>
+        <div class="emp-stat-label">Risk Score</div>
+      </div>
+      <div class="emp-stat">
+        <div class="emp-stat-value">
+          <span class="badge badge--{{ employee_risk.risk_level | lower }}">{{ employee_risk.risk_level }}</span>
+        </div>
+        <div class="emp-stat-label">Risk Level</div>
+      </div>
+      <div class="emp-stat">
+        <div class="emp-stat-value">{{ alerts | length }}</div>
+        <div class="emp-stat-label">Alerts Fired</div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="panel">
+    <div class="panel-title">
+      Triggered Alerts for {{ employee_name }} (ID: {{ employee_id }})
+    </div>
+
+    {% if alerts %}
+    <div class="cards-grid" id="alertsGrid">
+      {% for alert in alerts %}
+      <div class="alert-card
+        {% if alert.rule and 'NLP' in alert.rule %}alert-card--nlp
+        {% elif alert.category == 'login' %}alert-card--login
+        {% elif alert.category == 'file' %}alert-card--file
+        {% endif %}"
+        data-cat="{{ alert.category }}">
+
+        <div class="alert-card-header">
+          <span class="alert-rule-name">{{ alert.rule }}</span>
+
+          {% if alert.rule and 'NLP' in alert.rule %}
+            <span class="nlp-tag">NLP</span>
+          {% endif %}
+
+          <span class="cat-tag cat-tag--{{ alert.category }}">{{ alert.category }}</span>
+          <span class="alert-weight">+{{ alert.weight }} pts</span>
+        </div>
+
+        <div class="alert-card-body">
+          <p class="alert-reason">{{ alert.reason }}</p>
+          {% if alert.timestamp %}
+          <p class="alert-timestamp">🕒 {{ alert.timestamp }}</p>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- ✅ SAFE NLP COUNT (No search / no containing) -->
+    <div class="alerts-summary">
+      Total alerts triggered: <strong>{{ alerts | length }}</strong>
+      &nbsp;|&nbsp; Login alerts:
+      <strong>{{ alerts | selectattr('category', 'equalto', 'login') | list | length }}</strong>
+      &nbsp;|&nbsp; File alerts:
+      <strong>{{ alerts | selectattr('category', 'equalto', 'file') | list | length }}</strong>
+      &nbsp;|&nbsp; Email alerts:
+      <strong>{{ alerts | selectattr('category', 'equalto', 'email') | list | length }}</strong>
+
+      {% set nlp_count = namespace(value=0) %}
+      {% for a in alerts %}
+        {% if a.rule and "NLP" in a.rule %}
+          {% set nlp_count.value = nlp_count.value + 1 %}
+        {% endif %}
+      {% endfor %}
+
+      &nbsp;|&nbsp; NLP alerts:
+      <strong>{{ nlp_count.value }}</strong>
+    </div>
+
+    {% else %}
+    <div class="empty-state">
+      No alerts found for employee ID <strong>{{ employee_id }}</strong>.
+    </div>
+    {% endif %}
+
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  Insider Threat Detection System — Hackathon Project — Python + Flask + Pandas
+</footer>
+
+</body>
+</html>

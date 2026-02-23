@@ -1,0 +1,7 @@
+employee_id,employee_name,timestamp,recipient_email,subject
+E001,Alice Martin,2024-01-15 14:00:00,alice@bankxyz.com,Internal Update
+E002,Bob Singh,2024-01-15 16:30:00,recruiter@gmail.com,My Resume
+E003,Carol Nair,2024-01-16 09:15:00,carol@bankxyz.com,Team Meeting
+E004,David Lee,2024-01-15 15:45:00,competitor@fintech.io,Proposal
+E005,Emma Khan,2024-01-16 11:00:00,emma@bankxyz.com,Report Draft
+E005,Emma Khan,2024-01-16 12:00:00,personal@hotmail.com,Docs

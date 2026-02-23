@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Investigation Notes — {{ employee_name }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"/>
+  <style>
+    .notes-grid {
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .notes-grid { grid-template-columns: 1fr; }
+    }
+
+    .note-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 14px;
+      transition: box-shadow 0.2s;
+      position: relative;
+    }
+    .note-card:hover { box-shadow: var(--shadow); }
+
+    .note-card-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .note-avatar {
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .note-meta { flex: 1; }
+    .note-analyst { font-size: 13px; font-weight: 700; color: var(--text-primary); }
+    .note-ts { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+
+    .severity-tag {
+      padding: 3px 10px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .severity-tag--info     { background: #dbeafe; color: #1d4ed8; }
+    .severity-tag--warning  { background: #fef3c7; color: #92400e; }
+    .severity-tag--critical { background: #fee2e2; color: #991b1b; }
+    .severity-tag--resolved { background: #d1fae5; color: #065f46; }
+
+    .note-body {
+      font-size: 14px;
+      color: var(--text-primary);
+      line-height: 1.6;
+      white-space: pre-wrap;
+    }
+
+    .note-delete-btn {
+      position: absolute;
+      top: 12px; right: 14px;
+      background: none;
+      border: none;
+      color: var(--text-light);
+      cursor: pointer;
+      font-size: 14px;
+      transition: color 0.15s;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .note-delete-btn:hover { color: #dc2626; background: #fee2e2; }
+
+    /* ── Add note form ── */
+    .add-note-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      position: sticky;
+      top: 20px;
+    }
+
+    .add-note-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .form-select, .form-textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 9px 12px;
+      font-size: 13px;
+      color: var(--text-primary);
+      background: #fafafa;
+      outline: none;
+      transition: border-color 0.2s;
+      margin-bottom: 14px;
+      font-family: inherit;
+    }
+    .form-select:focus, .form-textarea:focus { border-color: var(--accent); background: #fff; }
+
+    .form-textarea { resize: vertical; min-height: 110px; line-height: 1.5; }
+
+    .btn-add-note {
+      width: 100%;
+      padding: 10px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-add-note:hover { background: var(--accent-hover, #1346c0); }
+
+    .emp-mini-card {
+      background: var(--header-bg);
+      color: #fff;
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .emp-mini-avatar {
+      width: 44px; height: 44px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 18px;
+      font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .emp-mini-name { font-size: 15px; font-weight: 700; }
+    .emp-mini-id { font-size: 11px; color: rgba(255,255,255,0.5); margin-top: 2px; }
+    .emp-mini-badge {
+      margin-left: auto;
+      padding: 4px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+    }
+    .emp-mini-badge--high   { background: #dc2626; }
+    .emp-mini-badge--medium { background: #d97706; }
+    .emp-mini-badge--low    { background: #059669; }
+
+    .empty-notes {
+      text-align: center;
+      padding: 48px 24px;
+      color: var(--text-muted);
+    }
+    .empty-notes-icon { font-size: 40px; margin-bottom: 12px; }
+
+    .flash-note {
+      padding: 10px 16px;
+      border-radius: var(--radius);
+      font-size: 13px;
+      margin-bottom: 16px;
+    }
+    .flash-note--success { background: #d1fae5; border: 1px solid #a7f3d0; color: #065f46; }
+    .flash-note--error   { background: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; }
+  </style>
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="header-badge">BFSI</div>
+      <div>
+        <h1>Investigation Notes</h1>
+        <p class="header-sub">Insider Threat Detection System — Analyst Case Notes</p>
+      </div>
+      <div style="margin-left: auto; display: flex; align-items: center; gap: 12px;">
+        <span style="font-size:13px; color: rgba(255,255,255,0.6);">
+          Logged in as <strong style="color:#fff;">{{ session.username }}</strong>
+        </span>
+        <a href="{{ url_for('logout') }}" style="background: rgba(220,38,38,0.2); border: 1px solid rgba(220,38,38,0.4); color: #fca5a5; padding: 6px 14px; border-radius: 6px; text-decoration: none; font-size: 12px; font-weight: 600;">Sign Out</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <div class="breadcrumb">
+      <a href="{{ url_for('alerts', employee_id=employee_id) }}" class="btn-back">
+        &larr; Back to Alerts
+      </a>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=True) %}
+      {% for category, message in messages %}
+      <div class="flash-note flash-note--{{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    <div class="emp-mini-card">
+      <div class="emp-mini-avatar">{{ employee_name[0] }}</div>
+      <div>
+        <div class="emp-mini-name">{{ employee_name }}</div>
+        <div class="emp-mini-id">Employee ID: {{ employee_id }}</div>
+      </div>
+      {% if employee_risk %}
+      <div class="emp-mini-badge emp-mini-badge--{{ employee_risk.risk_level | lower }}">
+        {{ employee_risk.risk_level }} &bull; {{ employee_risk.risk_score }}pts
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="notes-grid">
+
+      <!-- Notes list -->
+      <div>
+        <div class="panel">
+          <div class="panel-title">
+            <span class="panel-icon">&#9632;</span>
+            Investigation Notes
+            <span style="margin-left: 8px; background: var(--accent); color: #fff; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;">{{ notes | length }}</span>
+          </div>
+
+          {% if notes %}
+            {% for note in notes | reverse %}
+            <div class="note-card">
+              {% if session.role in ['admin', 'analyst'] %}
+              <form method="POST" action="{{ url_for('delete_note', employee_id=employee_id, note_id=note.id) }}" style="display:inline;"
+                    onsubmit="return confirm('Delete this note?')">
+                <button type="submit" class="note-delete-btn" title="Delete note">✕</button>
+              </form>
+              {% endif %}
+              <div class="note-card-header">
+                <div class="note-avatar">{{ note.analyst[0] | upper }}</div>
+                <div class="note-meta">
+                  <div class="note-analyst">{{ note.analyst }}</div>
+                  <div class="note-ts">{{ note.timestamp }}</div>
+                </div>
+                <span class="severity-tag severity-tag--{{ note.severity }}">{{ note.severity }}</span>
+              </div>
+              <div class="note-body">{{ note.body }}</div>
+            </div>
+            {% endfor %}
+          {% else %}
+            <div class="empty-notes">
+              <div class="empty-notes-icon">📋</div>
+              <strong>No investigation notes yet.</strong>
+              <p style="margin-top: 6px; font-size: 13px;">Add a note using the form on the right to start tracking this case.</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Add note form -->
+      <div>
+        {% if session.role in ['admin', 'analyst'] %}
+        <div class="add-note-card">
+          <div class="add-note-title">📝 Add Investigation Note</div>
+          <form method="POST" action="{{ url_for('add_note', employee_id=employee_id) }}">
+            <label class="form-label">Severity Level</label>
+            <select name="severity" class="form-select" required>
+              <option value="info">ℹ️ Info — General observation</option>
+              <option value="warning">⚠️ Warning — Suspicious activity</option>
+              <option value="critical">🔴 Critical — Immediate action needed</option>
+              <option value="resolved">✅ Resolved — Case closed / cleared</option>
+            </select>
+
+            <label class="form-label">Note</label>
+            <textarea name="body" class="form-textarea"
+                      placeholder="Add your investigation observations, findings, or actions taken..."
+                      required></textarea>
+
+            <button type="submit" class="btn-add-note">➕ Add Note</button>
+          </form>
+        </div>
+        {% else %}
+        <div class="add-note-card" style="text-align:center; color: var(--text-muted);">
+          <p style="font-size:24px; margin-bottom: 10px;">🔒</p>
+          <p style="font-size: 13px;">Viewer role cannot add notes.<br>Contact an admin to upgrade access.</p>
+        </div>
+        {% endif %}
+      </div>
+
+    </div>
+
+  </main>
+
+  <footer class="site-footer">
+    Insider Threat Detection System &mdash; Hackathon Project &mdash; Python + Flask + Pandas
+  </footer>
+
+</body>
+</html>
